@@ -59,7 +59,14 @@ pub(super) fn keyboard(app: &mut SheetApp, ctx: &egui::Context, resp: &egui::Res
             egui::Event::MiddleClickPaste { .. } => {}
             egui::Event::Text(_) if shortcut_pressed || shortcut_ran => {}
             egui::Event::Text(text) if text.chars().all(|c| !c.is_control()) && !text.is_empty() => {
+                // The editor takes the keyboard from the next frame: what follows waits for it.
+                app.hold_after(ctx, |e| matches!(e, egui::Event::Text(t) if *t == text));
                 app.begin_edit(Some(text), false);
+                if app.editor.is_none() {
+                    // Refused (a locked cell): the rest of the entry goes with it, so that its
+                    // Enter doesn't dismiss the warning.
+                    app.held_input.clear();
+                }
                 if let Some(ed) = app.editor.as_mut() {
                     ed.caret = ed.text.chars().count();
                 }

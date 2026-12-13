@@ -209,6 +209,8 @@ pub struct DocState {
     /// Another copy of this workbook has written into it ([`collab::apply`]): history steps were
     /// rebased onto those cells without recalculating, so restoring one recalculates.
     pub shared: bool,
+    /// Undo steps this document keeps, at most [`UNDO_LIMIT`] (the default).
+    pub undo_limit: usize,
     /// Whether the scripts stored in this workbook may run (`automate.runScript`). A workbook
     /// that arrives already carrying scripts (opened from a file) starts untrusted until the
     /// user trusts it in this session (`automate.trustScripts`); one with no scripts starts
@@ -232,6 +234,9 @@ pub struct DocState {
 
 static NEXT_UID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 const UNDO_LIMIT: usize = 100;
+/// Undo depth of a shared workbook held open in a browser tab: each step keeps a copy of the
+/// edited sheet, and a wasm heap never shrinks.
+pub const SHARED_UNDO_LIMIT: usize = 20;
 /// Past this many entries the journal drops its oldest half.
 const JOURNAL_MAX_ENTRIES: usize = 10_000;
 /// Past this many bytes (entries serialized as JSON) the journal drops its oldest entries until
@@ -347,6 +352,7 @@ impl DocState {
             unlocked_ranges: vec![],
             content_kind: None,
             shared: false,
+            undo_limit: UNDO_LIMIT,
             scripts_trusted,
             trust,
             touched: None,
@@ -1036,6 +1042,8 @@ impl Session {
         let groups = &self.groups;
         for d in self.docs.iter_mut().filter(|d| !groups.iter().any(|g| g.doc == d.uid)) {
             trim_to_budget(&mut d.undo, UNDO_BYTES_LIMIT);
+            let past = d.undo.len().saturating_sub(d.undo_limit.max(1));
+            d.undo.drain(..past);
         }
     }
 

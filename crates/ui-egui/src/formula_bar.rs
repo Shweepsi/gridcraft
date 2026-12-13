@@ -668,6 +668,8 @@ fn editor_shortcuts(
     }
     // Ctrl+Alt+Shift+P turns the edit into Python code.
     outcome.to_python = ui.input_mut(take_python_shortcut);
+    // What follows Enter or Tab belongs to the next cell.
+    app.hold_after(ui.ctx(), ends_the_entry);
     let (action, cancel, py_trigger) = editor_confirm_keys(ui, ed);
     outcome.action = action;
     outcome.cancel = cancel;
@@ -677,6 +679,11 @@ fn editor_shortcuts(
     outcome.arrow = arrow;
     editor_other_shortcuts(app, ui, id, ed);
     outcome
+}
+
+/// Enter or Tab pressed to commit the entry (Alt+Enter and the Ctrl variants don't move on).
+fn ends_the_entry(e: &egui::Event) -> bool {
+    matches!(e, egui::Event::Key { key: Key::Enter | Key::Tab, pressed: true, modifiers: m, .. } if !m.alt && !m.ctrl && !m.command)
 }
 
 /// Enter, Tab, Esc and their variants: the move to make, whether the edit is cancelled, and

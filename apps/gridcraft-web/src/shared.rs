@@ -185,6 +185,7 @@ impl Shared {
             let sheets: Vec<String> = d.wb.sheets.iter().map(|s| s.name.clone()).collect();
             let (no_gridlines, no_headings) = self.hide_view.get();
             if let Some(d) = app.session.doc_by_uid_mut(uid) {
+                d.undo_limit = gridcraft_engine::SHARED_UNDO_LIMIT;
                 if no_gridlines || no_headings {
                     for s in &mut Arc::make_mut(&mut d.wb).sheets {
                         let s = Arc::make_mut(s);
