@@ -1,6 +1,36 @@
 use super::{SheetApp, control};
 
 impl SheetApp {
+    /// Keeps this frame's events after the first one `boundary` accepts for the next frame. A
+    /// barcode scanner, or a slow frame, delivers a whole entry, its Enter and the next entry at
+    /// once; input must not run past the start of a cell edit, or its end, in the frame where
+    /// that happens.
+    pub(crate) fn hold_after(&mut self, ctx: &egui::Context, boundary: impl Fn(&egui::Event) -> bool) {
+        let mut rest = ctx.input_mut(|i| match i.events.iter().position(boundary) {
+            Some(at) => i.events.split_off(at.saturating_add(1)),
+            None => Vec::new(),
+        });
+        if rest.is_empty() {
+            return;
+        }
+        // Held twice in one frame, the later split took events that come before the earlier one.
+        rest.append(&mut self.held_input);
+        self.held_input = rest;
+        ctx.request_repaint();
+    }
+
+    /// Puts the events held back ahead of this frame's own.
+    pub(crate) fn release_held(&mut self, ctx: &egui::Context) {
+        if self.held_input.is_empty() {
+            return;
+        }
+        let mut events = std::mem::take(&mut self.held_input);
+        ctx.input_mut(|i| {
+            events.append(&mut i.events);
+            i.events = events;
+        });
+    }
+
     /// Records capture geometry from the fresh raw frame, then offers exactly one pending synthetic batch and tracks whether it was applied.
     pub fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // Capture geometry from this frame's real input before any synthetic event is added. This

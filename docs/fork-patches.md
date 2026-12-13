@@ -30,6 +30,8 @@ for each *generic patch* check whether upstream has it now; drop ours if so.
 | Typing in a drop-down list: suggestions, accent-blind, word-prefix, enters the entry meant | `engine/src/cmd/data/validation.rs`, `ui-egui/src/{editor,formula_bar,app/editing}.rs`, `tests/validation_list_typing.rs` | PR #2119 (merged 23/11, after v0.19.1): compare, keep only what it lacks |
 | Date entry (`12/3`, month names, short years) | `core/src/parse.rs`, `engine/src/{display,cmd/edit/cell}.rs`, `ui-egui/src/keymap.rs` | #3106 (day-first) overlaps; not the same |
 | Ribbon: `?tabs=` filter, title bar extracted from the ribbon | `ui-egui/src/ribbon.rs`, `ribbon/title_bar.rs` | none found |
+| Keystrokes of one frame (barcode scanner) all reach their cells: input held past the start and end of a cell edit | `ui-egui/src/{app/input,grid/keyboard,formula_bar}.rs`, `tests/it/typing_burst.rs` | none found |
+| Shorter undo history on a shared workbook (`DocState::undo_limit`, web tab memory) | `engine/src/lib.rs`, `apps/gridcraft-web/src/shared.rs` | ours only |
 | Web font loader | `ui-egui/src/theme.rs`, `theme/font_setup.rs` | none found |
 | Reveal the selection centred | `ui-egui/src/grid.rs`, `grid/show.rs` | none found |
 

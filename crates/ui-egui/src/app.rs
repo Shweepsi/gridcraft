@@ -46,6 +46,7 @@ impl SheetApp {
             synthetic: Default::default(),
             synthetic_pending: false,
             synthetic_injected_at_pass: None,
+            held_input: Vec::new(),
             control_rx: None,
             grid: grid::GridState {
                 last_border: "bottom".into(),
@@ -194,6 +195,7 @@ impl SheetApp {
             return;
         }
         let t0 = now_ms();
+        self.release_held(&ctx);
         // A script may have switched windows since the last frame.
         self.follow_active_window();
         // This window's key tip request that waited for this frame (its tab or ribbon was just

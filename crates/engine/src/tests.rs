@@ -429,6 +429,19 @@ fn small_edits_keep_the_full_undo_depth() {
 }
 
 #[test]
+fn a_document_can_keep_a_shorter_undo_history() {
+    let mut session = s();
+    let uid = session.doc().unwrap().uid;
+    session.doc_by_uid_mut(uid).unwrap().undo_limit = crate::SHARED_UNDO_LIMIT;
+    for number in 0..30 {
+        session.execute("cell.set", json!({"cell": "A1", "input": number.to_string()})).unwrap();
+    }
+    assert_eq!(session.doc().unwrap().undo.len(), 20);
+    session.execute("edit.undo", json!({"steps": 100})).unwrap();
+    assert_eq!(v(&session, "A1"), Value::Number(9.0));
+}
+
+#[test]
 fn shape_text_edit_undo_redo_and_noop() {
     let mut s = s();
     let id = s.execute("insert.textBox", json!({"at": "C4", "width": 210, "height": 90, "text": "Original"})).unwrap()["shape"].clone();
