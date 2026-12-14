@@ -19,8 +19,20 @@ impl SheetApp {
         ctx.request_repaint();
     }
 
+    /// Forgets the held keystrokes and pastes, as when the entry before them was refused: replayed
+    /// into the warning or the refused entry, they would close the one or change the other. Key
+    /// releases and pointer events still arrive, so no key is left looking pressed.
+    pub(crate) fn drop_held_typing(&mut self) {
+        use egui::Event;
+        self.held_input.retain(|e| !matches!(e, Event::Text(_) | Event::Paste(_) | Event::Ime(_) | Event::Key { pressed: true, .. }));
+    }
+
     /// Puts the events held back ahead of this frame's own.
     pub(crate) fn release_held(&mut self, ctx: &egui::Context) {
+        // A warning or a dialog came up in between: the keystrokes were not meant for it.
+        if self.message.is_some() || self.dialog.is_some() {
+            self.drop_held_typing();
+        }
         if self.held_input.is_empty() {
             return;
         }

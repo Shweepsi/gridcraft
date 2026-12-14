@@ -690,7 +690,15 @@ fn ends_the_entry(e: &egui::Event) -> bool {
 /// whether `=PY` then Tab starts Python mode.
 fn editor_confirm_keys(ui: &mut egui::Ui, ed: &mut crate::editor::EditState) -> (Option<EditorAction>, bool, bool) {
     let (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, shift) = ui.input_mut(|i| {
-        let m = i.modifiers;
+        // Shift as it was for the Enter or Tab press: a held or replayed key may have let go of it.
+        let shift = i
+            .events
+            .iter()
+            .find_map(|e| match e {
+                egui::Event::Key { key: Key::Enter | Key::Tab, pressed: true, modifiers, .. } => Some(modifiers.shift),
+                _ => None,
+            })
+            .unwrap_or(i.modifiers.shift);
         let alt_enter = i.consume_key(egui::Modifiers::ALT, Key::Enter) || i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::ALT, Key::Enter);
         let ctrl_shift_enter = i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, Key::Enter);
         let cmd_enter = i.consume_key(egui::Modifiers::COMMAND, Key::Enter);
@@ -698,7 +706,7 @@ fn editor_confirm_keys(ui: &mut egui::Ui, ed: &mut crate::editor::EditState) -> 
         let tab = i.consume_key(egui::Modifiers::NONE, Key::Tab) || i.consume_key(egui::Modifiers::SHIFT, Key::Tab);
         let esc = i.consume_key(egui::Modifiers::NONE, Key::Escape);
         dismiss_completion(i, &mut ed.completion);
-        (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, m.shift)
+        (enter, tab, esc, alt_enter, cmd_enter, ctrl_shift_enter, shift)
     });
     if alt_enter {
         let b = ed.text.char_indices().nth(ed.caret).map(|(i, _)| i).unwrap_or(ed.text.len());

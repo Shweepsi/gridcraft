@@ -61,3 +61,56 @@ fn a_burst_without_enter_stays_in_the_editor() {
     burst(&mut h, "123");
     assert_eq!(h.state().editor.as_ref().map(|ed| ed.text.as_str()), Some("123"));
 }
+
+/// A drop-down list on A1, set up before anything is typed.
+fn with_list(entries: &str) -> Harness {
+    let mut h = harness();
+    h.state_mut()
+        .session
+        .execute("data.validation", serde_json::json!({"range": "A1", "type": "list", "formula1": format!("\"{entries}\"")}))
+        .unwrap();
+    h
+}
+
+fn typed(h: &Harness) -> Option<&str> {
+    h.state().editor.as_ref().map(|ed| ed.text.as_str())
+}
+
+#[test]
+fn the_scan_behind_a_refused_entry_leaves_its_warning_up() {
+    let mut h = with_list("First,Second");
+    burst(&mut h, "zzz\n22\n");
+    assert!(h.state().message.is_some(), "the next Enter must not close a warning nobody has seen");
+    assert_eq!(typed(&h), Some("zzz"));
+    assert_eq!(value(&h, "A2"), Value::Empty);
+}
+
+#[test]
+fn the_scan_behind_an_entry_that_waits_for_a_choice_is_not_appended_to_it() {
+    let mut h = with_list("A6 - Flaking,A7 - Flaking");
+    burst(&mut h, "flaking\n22\n");
+    assert_eq!(typed(&h), Some("flaking"));
+    assert_eq!(value(&h, "A1"), Value::Empty);
+}
+
+/// Types "1" then Shift and `key` in one frame, Shift being up again by the time it is replayed.
+fn shifted_from_c3(key: Key) -> String {
+    let mut h = harness();
+    h.state_mut().session.execute("edit.goTo", serde_json::json!({"reference": "C3"})).unwrap();
+    h.run_steps(2);
+    let event = |pressed| Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::SHIFT };
+    h.input_mut().events.extend([Event::Text("1".into()), event(true), event(false)]);
+    h.run_steps(12);
+    assert_eq!(value(&h, "C3"), Value::Number(1.0));
+    h.state().session.active().unwrap().selection.active.a1()
+}
+
+#[test]
+fn a_held_shift_enter_still_moves_up() {
+    assert_eq!(shifted_from_c3(Key::Enter), "C2");
+}
+
+#[test]
+fn a_held_shift_tab_still_moves_left() {
+    assert_eq!(shifted_from_c3(Key::Tab), "B3");
+}
