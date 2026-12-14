@@ -162,7 +162,7 @@ fn start_typing(app: &mut SheetApp, ctx: &egui::Context, text: String) {
         Some(ed) => ed.caret = ed.text.chars().count(),
         // Refused (a locked cell): the rest of the entry goes with it, so that its Enter doesn't
         // dismiss the warning.
-        None => app.held_input.clear(),
+        None => app.drop_held_typing(),
     }
 }
 

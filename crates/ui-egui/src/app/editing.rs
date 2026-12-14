@@ -152,6 +152,7 @@ impl SheetApp {
                 }
                 ed.request_focus = true;
                 self.editor = Some(ed);
+                self.drop_held_typing();
                 return false;
             }
         }
